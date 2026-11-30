@@ -204,7 +204,7 @@ final class SignIn
             return $this->redirector->route($this->settings->loginRoute);
         }
         $factor = $this->secondFactor($request, $pending->offered());
-        if (null !== ($refusal = $this->checkCsrf($factor, $this->settings->csrf($second), $request->request->all()))) {
+        if (null !== ($refusal = $this->checkCsrf($factor, $this->settings->csrf($second), Settings::stringKeys($request->request->all())))) {
             return $this->refused($request, $factor, $refusal);
         }
         $proof = new Proof([

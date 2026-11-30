@@ -2,6 +2,7 @@
 
 namespace Base\Form;
 
+use Base\Auth\Settings;
 use Base\Field\Search\RemoteSearch;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -29,8 +30,8 @@ final class SearchController
         $route = $request->route();
         [, $action] = RemoteSearch::ROUTES[$route->getName()] ?? throw new \LogicException(\sprintf('"%s" is not a search route.', $route->getName()));
         $answer = 'icons' === $action
-            ? $this->search->icons((string) $route->parameter('provider'), (int) $route->parameter('pageSize'), (string) $route->parameter('data'), $request->getMethod(), $request->query->all(), $request->request->all())
-            : $this->search->records((string) $route->parameter('data'), $request->getMethod(), $request->query->all(), $request->request->all());
+            ? $this->search->icons((string) $route->parameter('provider'), (int) $route->parameter('pageSize'), (string) $route->parameter('data'), $request->getMethod(), Settings::stringKeys($request->query->all()), Settings::stringKeys($request->request->all()))
+            : $this->search->records((string) $route->parameter('data'), $request->getMethod(), Settings::stringKeys($request->query->all()), Settings::stringKeys($request->request->all()));
 
         return new JsonResponse($answer->body, $answer->status);
     }
