@@ -53,12 +53,17 @@ final class OmnibaseTwigTest extends TestCase
         }
         $twig = $this->application()->make(Environment::class);
 
-        foreach ([HostExtension::class, MenuTwigExtension::class, EnumTwigExtension::class, LinkTwigExtension::class, IconTwigExtension::class, DeployVersionExtension::class, DemoTwigExtension::class] as $extension) {
+        foreach ([HostExtension::class, MenuTwigExtension::class, EnumTwigExtension::class, LinkTwigExtension::class, IconTwigExtension::class, DeployVersionExtension::class] as $extension) {
             $this->assertTrue($twig->hasExtension($extension), $extension);
         }
-        $page = $twig->createTemplate('{{ "fa-solid fa-pencil-alt"|iconify|first|raw }}|{{ demo_mode() ? "demo" : "no demo" }}|{{ demo_accounts()|length }}|{{ deploy_version() is not empty ? "version" : "" }}|{{ "/here"|urlify("here") }}');
+        $page = $twig->createTemplate('{{ "fa-solid fa-pencil-alt"|iconify|first|raw }}|{{ deploy_version() is not empty ? "version" : "" }}|{{ "/here"|urlify("here") }}');
+        $this->assertSame("<i  class='fa-fw fa-solid fa-pencil-alt'></i>|version|<a href='/here' >here</a>", $page->render());
 
-        $this->assertSame("<i  class='fa-fw fa-solid fa-pencil-alt'></i>|no demo|0|version|<a href='/here' >here</a>", $page->render());
+        // omnibridge/demo's functions where it is installed (omnibase 8.0), none without it.
+        $this->assertSame(class_exists(DemoTwigExtension::class), $twig->hasExtension(DemoTwigExtension::class));
+        if (class_exists(DemoTwigExtension::class)) {
+            $this->assertSame('no demo|0', $twig->createTemplate('{{ demo_mode() ? "demo" : "no demo" }}|{{ demo_accounts()|length }}')->render());
+        }
     }
 
     public function testAnApplicationsOwnEnvironmentIsExtendedAlike(): void

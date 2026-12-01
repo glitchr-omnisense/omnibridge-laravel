@@ -139,6 +139,10 @@ final class BaseServiceProvider extends ServiceProvider
         if (class_exists(\Symfony\Component\Validator\Constraints\NotBlank::class)) {
             array_unshift($paths, \dirname((string) (new \ReflectionClass(\Symfony\Component\Validator\Validation::class))->getFileName()).'/Resources/translations');
         }
+        // omnibridge/demo's catalogues (the `demo` domain), where it is installed.
+        if (null !== ($demo = self::demoPackage()) && is_dir($demo.'/translations') && !\in_array($demo.'/translations', $paths, true)) {
+            $paths[] = $demo.'/translations';
+        }
 
         return $paths;
     }
@@ -333,10 +337,11 @@ final class BaseServiceProvider extends ServiceProvider
                 Container\Definitions::discover($this->app, $definitions, \Base\Discovery::registries(), self::ENVIRONMENTS[$this->app->environment()] ?? $this->app->environment());
             }
         }
-        // omnibase's demonstration (the `demo` environment, Base\Demo\): its safeguards, bound from the list above, hooked
-        // where Laravel answers a page (Http\DemoPages: no page indexed, the back office to its own accounts alone) and
-        // sends an e-mail (Mail\DemoMail: none leaves it), as omnibridge/symfony's subscribers hook Symfony's; the rules
-        // are the core's. Nothing of it in any other environment.
+        // omnibase's demonstration (the `demo` environment, Base\Demo\: omnibridge/demo's since omnibase 8.0): its
+        // safeguards, bound from the list above, hooked where Laravel answers a page (Http\DemoPages: no page indexed, the
+        // back office to its own accounts alone) and sends an e-mail (Mail\DemoMail: none leaves it), as
+        // omnibridge/symfony's subscribers hook Symfony's; the rules are the package's. Nothing of it in any other
+        // environment, without the package, or with base.demo.enabled off.
         if (self::demo($this->app) && $this->app->bound(\Base\Demo\DemoSafeguards::class)) {
             $this->app->singleton(Mail\DemoMail::class, static fn (Application $app): Mail\DemoMail => new Mail\DemoMail(
                 $app->make(\Base\Demo\DemoSafeguards::class),
@@ -404,9 +409,13 @@ final class BaseServiceProvider extends ServiceProvider
             $this->commands([
                 Console\TranslationCrudCommand::class, Console\TranslationEntitiesCommand::class, Console\TranslationEnumsCommand::class,
                 Console\TranslationControllersCommand::class, Console\TranslationSettingsCommand::class,
-                Console\CacheClearCommand::class, Console\CacheClearSessionsCommand::class, Console\DemoResetCommand::class,
+                Console\CacheClearCommand::class, Console\CacheClearSessionsCommand::class,
                 Console\UploaderEntitiesCommand::class, Console\UploaderImagesCommand::class, Console\UploaderImagesCropCommand::class,
             ]);
+            // demo:reset: omnibridge/demo's task (omnibase 8.0), where it is installed.
+            if (class_exists(\Base\Console\Task\DemoReset::class)) {
+                $this->commands([Console\DemoResetCommand::class]);
+            }
         }
         // Slice 3b's (core 5.x with BaseMapping): the listings, the notifications, the scheduled threads, the trash and the
         // accounts; base:mailer:trap, timemachine:* and doctrine:* stay Symfony's (README: what has no sense here).
@@ -670,13 +679,24 @@ final class BaseServiceProvider extends ServiceProvider
         return \is_string($name) && '' !== $name ? $name : null;
     }
 
-    /** Whether the application runs omnibase's demonstration: the `demo` environment, as Base\Demo\DemoMode decides it. */
+    /**
+     * Whether the application runs omnibase's demonstration: omnibridge/demo installed, the `demo` environment and
+     * base.demo.enabled on, as Base\Demo\DemoMode decides it.
+     */
     public static function demo(Application $app): bool
     {
         $environment = $app->environment();
         $environment = \is_string($environment) ? $environment : 'production';
+        $enabled = $app['config']->get('base.demo.enabled');
 
-        return class_exists(\Base\Demo\DemoMode::class) && (new \Base\Demo\DemoMode(self::ENVIRONMENTS[$environment] ?? $environment))->isActive();
+        return class_exists(\Base\Demo\DemoMode::class)
+            && (new \Base\Demo\DemoMode(self::ENVIRONMENTS[$environment] ?? $environment, \is_bool($enabled) || \is_string($enabled) ? $enabled : null))->isActive();
+    }
+
+    /** omnibridge/demo's folder (omnibase 8.0: the demonstration out of the core), where it is installed. */
+    private static function demoPackage(): ?string
+    {
+        return class_exists(\Base\Demo\DemoMode::class) ? \dirname((string) (new \ReflectionClass(\Base\Demo\DemoMode::class))->getFileName(), 3) : null;
     }
 
     /** Laravel's environments by omnibase's names (the vault filter's, the rows Symfony wrote). */
@@ -900,6 +920,10 @@ final class BaseServiceProvider extends ServiceProvider
             if (is_dir($templates)) {
                 $paths[] = [$templates, 'Base'];
             }
+        }
+        // omnibridge/demo's templates under @Base too (@Base/demo/*), after the application's and the core's.
+        if (null !== ($demo = self::demoPackage()) && is_dir($demo.'/templates') && [] === array_filter($paths, static fn (array $path): bool => $demo.'/templates' === $path[0])) {
+            $paths[] = [$demo.'/templates', 'Base'];
         }
 
         return $paths;

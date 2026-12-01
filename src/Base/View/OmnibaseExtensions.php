@@ -66,7 +66,7 @@ use Twig\RuntimeLoader\FactoryRuntimeLoader;
  * - SecurityPolicyTwigExtension (security_policy): the bound SecurityPolicy
  *   (omnibridge.auth with omnibase's stores);
  * - DeployVersionExtension (deploy_version()): omnibridge.deploy.project_dir;
- * - DemoTwigExtension (demo_mode(), demo_accounts(), demo_identifier_passwords()):
+ * - DemoTwigExtension (demo_mode(), demo_accounts(), demo_identifier_passwords()), omnibridge/demo's - where installed:
  *   the application's environment; in `demo`, the core's own from its list
  *   of services (the declared accounts, base.demo.identifier_passwords);
  * - omnibase/consent's ConsentExtension (consent_options(), consent_settings()),
@@ -174,7 +174,10 @@ final class OmnibaseExtensions
         }
         $project = $this->config('omnibridge.deploy.project_dir');
         $extensions[] = new DeployVersionExtension(\is_string($project) && '' !== $project ? $project : $app->basePath());
-        $extensions[] = $this->demo();
+        // omnibridge/demo's functions (omnibase 8.0), where it is installed: none of a demonstration without it.
+        if (class_exists(DemoTwigExtension::class)) {
+            $extensions[] = $this->demo();
+        }
         if (null !== ($consent = $this->consent($translations))) {
             $extensions[] = $consent;
         }
@@ -203,7 +206,9 @@ final class OmnibaseExtensions
             }
         }
 
-        return new DemoTwigExtension(new DemoMode(self::environment($app)));
+        $enabled = $app['config']->get('base.demo.enabled');
+
+        return new DemoTwigExtension(new DemoMode(self::environment($app), \is_bool($enabled) || \is_string($enabled) ? $enabled : null));
     }
 
     private const POLICY = 'Base\Service\SecurityPolicy';

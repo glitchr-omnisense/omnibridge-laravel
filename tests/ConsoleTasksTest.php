@@ -41,7 +41,7 @@ final class ConsoleTasksTest extends TestCase
 
     public function testTheTasksAreArtisanCommands(): void
     {
-        foreach (['translation:crud', 'translation:entities', 'translation:enums', 'translation:controllers', 'translation:settings', 'cache:clear:sessions', 'omnibase:cache:clear', 'demo:reset', 'uploader:entities', 'uploader:images', 'uploader:images:crop', 'base:mapping', 'icon:enums', 'icon:entities', 'autocomplete:entities', 'entity:discriminator', 'app:notifier', 'notifier:mail:test', 'user:notifications', 'thread:publishable', 'trash:purge', 'user:create'] as $name) {
+        foreach (['translation:crud', 'translation:entities', 'translation:enums', 'translation:controllers', 'translation:settings', 'cache:clear:sessions', 'omnibase:cache:clear', ...(class_exists('Base\\Console\\Task\\DemoReset') ? ['demo:reset'] : []), 'uploader:entities', 'uploader:images', 'uploader:images:crop', 'base:mapping', 'icon:enums', 'icon:entities', 'autocomplete:entities', 'entity:discriminator', 'app:notifier', 'notifier:mail:test', 'user:notifications', 'thread:publishable', 'trash:purge', 'user:create'] as $name) {
             $this->assertArrayHasKey($name, Artisan::all(), $name);
         }
     }
@@ -77,6 +77,11 @@ final class ConsoleTasksTest extends TestCase
 
     public function testDemoResetRefusesOutsideTheDemonstration(): void
     {
+        if (!class_exists('Base\\Console\\Task\\DemoReset')) {
+            $this->assertArrayNotHasKey('demo:reset', Artisan::all(), 'no demo:reset without omnibridge/demo');
+
+            return;
+        }
         $this->assertSame(1, Artisan::call('demo:reset', ['--no-ansi' => true]));
         $this->assertStringContainsString('demo:reset runs in the "demo" environment only', Artisan::output());
     }

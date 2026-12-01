@@ -43,7 +43,7 @@ final class DemoTest extends TestCase
     protected function setUp(): void
     {
         if (!class_exists('Base\\Demo\\DemoSafeguards') || !class_exists('Base\\Demo\\DemoSecrets')) {
-            self::markTestSkipped('omnisense/omnibase 7.3 (Base\\Demo\\DemoSafeguards, DemoSecrets) is not installed.');
+            self::markTestSkipped('omnibridge/demo (Base\\Demo\\DemoSafeguards, DemoSecrets) is not installed.');
         }
         parent::setUp();
     }

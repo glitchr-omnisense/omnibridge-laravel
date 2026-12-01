@@ -34,7 +34,8 @@ final class BaseOptionsTest extends TestCase
         $this->assertSame('firstname', config('base.user.identifier'));
         $this->assertSame(60, config('base.user.active_delay'), 'the core\'s default');
         $this->assertSame(3, config('base.guard.min_delay'));
-        $this->assertSame(['ROLE_ADMIN'], config('base.demo.admin_roles'));
+        // omnibridge/demo's options, where it is installed (omnibase 8.0): no `demo` section without it.
+        $this->assertSame(class_exists('Base\\Demo\\DemoMode') ? ['ROLE_ADMIN'] : null, config('base.demo.admin_roles'));
         $this->assertSame(10, $this->app->make(\Base\Service\ParameterBagInterface::class)->get('base.paginator.page_size'));
     }
 

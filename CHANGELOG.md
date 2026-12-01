@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+For omnisense/omnibase 8.0 too (`^7.0|^8.0`), which moved the demonstration out of the core into
+**omnibridge/demo** (`Base\Demo\*` under the same names): everything of the demonstration below is hooked only where
+that package (or a 7.x core) has it - `demo:reset` registered with `Base\Console\Task\DemoReset`, the Twig functions
+with `DemoTwigExtension`, the package's `templates/` under `@Base` and its `translations/` among the catalogues -, and
+`BaseServiceProvider::demo()` reads its `base.demo.enabled` (off: as if absent). Suggests omnibridge/demo.
+
 For omnisense/omnibase 7.3 (`Base\Demo\DemoSafeguards`, `DemoSecrets`): omnibase's demonstration hosted here, as
 omnibridge/symfony hosts it - every rule the core's, only hooked, and nothing of it outside the `demo` environment:
 

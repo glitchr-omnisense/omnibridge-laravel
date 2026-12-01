@@ -36,7 +36,7 @@
         "illuminate/support": "^12.0|^13.0",
         "illuminate/validation": "^12.0|^13.0",
         "omnibridge/twig": "^2.0",
-        "omnisense/omnibase": "^7.0",
+        "omnisense/omnibase": "^7.0|^8.0",
         "omnisense/omnibridge": "^2.0",
         "psr/clock": "^1.0",
         "psr/event-dispatcher": "^1.0",
@@ -70,6 +70,7 @@
         "symfony/form": "^7.0|^8.0"
     },
     "suggest": {
+        "omnibridge/demo": "omnibase's demonstration (out of omnisense/omnibase since 8.0, Base\\Demo\\*): its middleware, mail transport, one-click route and demo:reset are registered here where it is installed",
         "omnibridge/doctrine": "omnisense/omnibase on Doctrine (with doctrine/orm and doctrine/dbal): omnibase's entity manager over Laravel's connection (omnibridge.doctrine), its mapping, the settings read through DBAL; a suggestion since omnisense/omnibase's plan \"omnibase agnostic\", step B3 - omnibridge/eloquent runs omnibase without it",
         "omnibridge/eloquent": "omnisense/omnibase on Eloquent (base.persistence: eloquent), on Laravel's own connection: the core's attribute reader on the persistence's shapes, no Doctrine installed",
         "omnibridge/static": "Static\\BuildCommand: php artisan omnibridge:static:build, omnibridge/static's export of the site a static.php declares, rendered by the application's HTTP kernel",
