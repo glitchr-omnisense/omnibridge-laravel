@@ -341,7 +341,7 @@ final class BaseServiceProvider extends ServiceProvider
         // safeguards, bound from the list above, hooked where Laravel answers a page (Http\DemoPages: no page indexed, the
         // back office to its own accounts alone) and sends an e-mail (Mail\DemoMail: none leaves it), as
         // omnibridge/symfony's subscribers hook Symfony's; the rules are the package's. Nothing of it in any other
-        // environment, without the package, or with base.demo.enabled off.
+        // environment, nor without the package.
         if (self::demo($this->app) && $this->app->bound(\Base\Demo\DemoSafeguards::class)) {
             $this->app->singleton(Mail\DemoMail::class, static fn (Application $app): Mail\DemoMail => new Mail\DemoMail(
                 $app->make(\Base\Demo\DemoSafeguards::class),
@@ -680,17 +680,15 @@ final class BaseServiceProvider extends ServiceProvider
     }
 
     /**
-     * Whether the application runs omnibase's demonstration: omnibridge/demo installed, the `demo` environment and
-     * base.demo.enabled on, as Base\Demo\DemoMode decides it.
+     * Whether the application runs omnibase's demonstration: omnibridge/demo installed and the `demo` environment, as
+     * Base\Demo\DemoMode decides it.
      */
     public static function demo(Application $app): bool
     {
         $environment = $app->environment();
         $environment = \is_string($environment) ? $environment : 'production';
-        $enabled = $app['config']->get('base.demo.enabled');
 
-        return class_exists(\Base\Demo\DemoMode::class)
-            && (new \Base\Demo\DemoMode(self::ENVIRONMENTS[$environment] ?? $environment, \is_bool($enabled) || \is_string($enabled) ? $enabled : null))->isActive();
+        return class_exists(\Base\Demo\DemoMode::class) && (new \Base\Demo\DemoMode(self::ENVIRONMENTS[$environment] ?? $environment))->isActive();
     }
 
     /** omnibridge/demo's folder (omnibase 8.0: the demonstration out of the core), where it is installed. */

@@ -206,9 +206,7 @@ final class OmnibaseExtensions
             }
         }
 
-        $enabled = $app['config']->get('base.demo.enabled');
-
-        return new DemoTwigExtension(new DemoMode(self::environment($app), \is_bool($enabled) || \is_string($enabled) ? $enabled : null));
+        return new DemoTwigExtension(new DemoMode(self::environment($app)));
     }
 
     private const POLICY = 'Base\Service\SecurityPolicy';
