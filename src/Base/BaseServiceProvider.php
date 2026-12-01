@@ -5,6 +5,7 @@ namespace Base;
 use Base\Contract;
 use Omnibridge\Laravel\Console;
 use Omnibridge\Laravel\Container;
+use Omnibridge\Laravel\Mail;
 use Omnibridge\Laravel\Map;
 use Omnibridge\Laravel\Omnibase;
 use Omnibridge\Laravel\Parameters;
@@ -332,6 +333,21 @@ final class BaseServiceProvider extends ServiceProvider
                 Container\Definitions::discover($this->app, $definitions, \Base\Discovery::registries(), self::ENVIRONMENTS[$this->app->environment()] ?? $this->app->environment());
             }
         }
+        // omnibase's demonstration (the `demo` environment, Base\Demo\): its safeguards, bound from the list above, hooked
+        // where Laravel answers a page (Http\DemoPages: no page indexed, the back office to its own accounts alone) and
+        // sends an e-mail (Mail\DemoMail: none leaves it), as omnibridge/symfony's subscribers hook Symfony's; the rules
+        // are the core's. Nothing of it in any other environment.
+        if (self::demo($this->app) && $this->app->bound(\Base\Demo\DemoSafeguards::class)) {
+            $this->app->singleton(Mail\DemoMail::class, static fn (Application $app): Mail\DemoMail => new Mail\DemoMail(
+                $app->make(\Base\Demo\DemoSafeguards::class),
+                $app->bound(\Psr\Log\LoggerInterface::class) ? $app->make(\Psr\Log\LoggerInterface::class) : null,
+            ));
+            $this->app->make(\Illuminate\Contracts\Events\Dispatcher::class)->listen(\Illuminate\Mail\Events\MessageSending::class, [Mail\DemoMail::class, 'handle']);
+            $kernel = $this->app->make(\Illuminate\Contracts\Http\Kernel::class);
+            if (method_exists($kernel, 'appendMiddlewareToGroup')) {
+                $kernel->appendMiddlewareToGroup('web', Http\DemoPages::class);
+            }
+        }
         if (self::media($this->app) && false !== ($this->app['config']->get('omnibridge.media.routes') ?? true)) {
             // omnibase's image routes under their Symfony names, in Symfony's order (ImageRoute::ROUTES).
             $router = $this->app->make('router');
@@ -598,6 +614,11 @@ final class BaseServiceProvider extends ServiceProvider
         if (null === $value && ('kernel.project_dir' === $name || 'kernel.environment' === $name) && null !== ($omnibase = self::omnibase($app))) {
             return 'kernel.project_dir' === $name ? $omnibase['project_dir'] : $omnibase['environment'];
         }
+        // The environment's name without omnibase's mapping either: this application's, as Symfony's kernel names it
+        // (Base\Demo\DemoMode and the demonstration's services read it whatever the persistence).
+        if (null === $value && 'kernel.environment' === $name) {
+            return self::ENVIRONMENTS[$app->environment()] ?? $app->environment();
+        }
 
         return $value;
     }
@@ -647,6 +668,15 @@ final class BaseServiceProvider extends ServiceProvider
         $name = $app['config']->get('omnibridge.doctrine.connection') ?? $app['config']->get('omnibridge.eloquent.connection');
 
         return \is_string($name) && '' !== $name ? $name : null;
+    }
+
+    /** Whether the application runs omnibase's demonstration: the `demo` environment, as Base\Demo\DemoMode decides it. */
+    public static function demo(Application $app): bool
+    {
+        $environment = $app->environment();
+        $environment = \is_string($environment) ? $environment : 'production';
+
+        return class_exists(\Base\Demo\DemoMode::class) && (new \Base\Demo\DemoMode(self::ENVIRONMENTS[$environment] ?? $environment))->isActive();
     }
 
     /** Laravel's environments by omnibase's names (the vault filter's, the rows Symfony wrote). */

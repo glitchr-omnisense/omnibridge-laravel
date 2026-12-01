@@ -1,5 +1,24 @@
 # Changelog
 
+## Unreleased
+
+For omnisense/omnibase 7.3 (`Base\Demo\DemoSafeguards`, `DemoSecrets`): omnibase's demonstration hosted here, as
+omnibridge/symfony hosts it - every rule the core's, only hooked, and nothing of it outside the `demo` environment:
+
+- **The back office's passwords**: omniauth's `Passwords` store wrapped in the core's `Base\Auth\DemoPasswords` over
+  `DemoSecrets` (`Auth\AuthServiceProvider::DEMO_PASSWORDS` where the store answers other contracts too).
+- **`Base\Http\DemoPages`** in the web group: `DemoSafeguards::headers()` on every answer, 403 on `/admin`, `/admin/...`
+  and the back office's routes to whoever `refusesBackOffice()` refuses.
+- **`Omnibridge\Laravel\Mail\DemoMail`**: Laravel's `MessageSending` cancelled and the bridge's own transports
+  (`Contract\TransportMailer`, `Mail\LaravelMailer`, the Notifier's) sending nothing while `refusesMail()`; recipients
+  and subject logged.
+- **The one-click sign-in**: `POST /login/demo` named `security_loginDemo` (`Base\Auth\Controllers\DemoLogin`,
+  `Auth\Routes::demo()`), `DemoSignIn::decide()` over omniauth's `Accounts`, the account signed in through the omniauth
+  guard, then `base.site.index`.
+- **Twig**: `demo_accounts()` and `demo_identifier_passwords()` from the core's own `DemoTwigExtension` in `demo`.
+- The `kernel.environment` parameter of omnibase's list of services is the application's environment without
+  `omnibridge.omnibase` too (`Base\Demo\DemoMode` was not built there).
+
 ## 2.1.0
 
 Additive, for omnisense/omnibase 7.2 (Doctrine dispensable for a package's entities):

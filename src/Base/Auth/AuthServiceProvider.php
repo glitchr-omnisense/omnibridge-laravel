@@ -81,6 +81,8 @@ final class AuthServiceProvider extends ServiceProvider
     public const PROVIDER_FACTORY = 'omniauth.oauth_provider_factory';
     /** The TOTP secrets sealed at rest (totp.secret_key), TotpSecrets' binding then. */
     public const SEALED_TOTP_SECRETS = 'omniauth.totp.sealed_secrets';
+    /** The passwords of a demonstration (omnibase's Base\Auth\DemoPasswords), Passwords' binding then where a store answers it under another name. */
+    public const DEMO_PASSWORDS = 'omniauth.demo_passwords';
 
     /** omnibase's stores by config/omniauth.php's keys, and the contract each answers. */
     private const OMNIBASE_STORES = [
@@ -214,6 +216,7 @@ final class AuthServiceProvider extends ServiceProvider
         // The stores first: the configuration is complete once every provider has registered.
         $this->registerStores();
         $this->sealTotpSecrets();
+        $this->demoPasswords();
         $settings = $this->app->make(Settings::class);
 
         $auth = $this->app->make(AuthFactory::class);
@@ -274,6 +277,10 @@ final class AuthServiceProvider extends ServiceProvider
 
         if ($settings->routes) {
             Routes::register($this->app->make(Router::class), $settings);
+            // A demonstration's one-click sign-in (omnibase's Base\Demo\DemoSignIn), in the `demo` environment alone.
+            if (\Base\BaseServiceProvider::demo($this->app) && class_exists('Base\Demo\DemoSignIn')) {
+                Routes::demo($this->app->make(Router::class));
+            }
         }
 
         // omnibase's listeners of omniauth's events: the account brought up to date at its sign-in, and the
@@ -392,6 +399,37 @@ final class AuthServiceProvider extends ServiceProvider
             return new $sealed($store, $box::fromBase64($key));
         });
         $this->app->alias(self::SEALED_TOTP_SECRETS, TotpSecrets::class);
+    }
+
+    /**
+     * The passwords in a demonstration (the `demo` environment): omniauth's Passwords store, whatever binds it, wrapped in
+     * omnibase's Base\Auth\DemoPasswords over its Base\Demo\DemoSecrets - an account of the back office signs in with
+     * what the core gives it, never with the password the database holds -, as omnibridge/symfony decorates the store
+     * from the core's list of services (a decoration Container\Definitions leaves to the host). The rule is the core's;
+     * nothing is wrapped in any other environment, nor where the core has no such class.
+     */
+    private function demoPasswords(): void
+    {
+        $decorator = 'Base\Auth\DemoPasswords';
+        $secrets = 'Base\Demo\DemoSecrets';
+        if (!\Base\BaseServiceProvider::demo($this->app) || !class_exists($decorator) || !class_exists($secrets) || !$this->app->bound(Passwords::class)) {
+            return;
+        }
+        $wrap = static fn (Passwords $store, Application $app): Passwords => $store instanceof $decorator ? $store : new $decorator($store, $app->make($secrets));
+        $inner = $this->app instanceof \Illuminate\Container\Container ? $this->app->getAlias(Passwords::class) : Passwords::class;
+        if ($inner === Passwords::class) {
+            $this->app->extend(Passwords::class, $wrap);
+
+            return;
+        }
+        // A store bound under its own name answers other contracts too (Accounts...): the contract alone is re-aliased.
+        $this->app->singleton(self::DEMO_PASSWORDS, static function (Application $app) use ($inner, $wrap): Passwords {
+            $store = $app->make($inner);
+            \assert($store instanceof Passwords);
+
+            return $wrap($store, $app);
+        });
+        $this->app->alias(self::DEMO_PASSWORDS, Passwords::class);
     }
 
     /**

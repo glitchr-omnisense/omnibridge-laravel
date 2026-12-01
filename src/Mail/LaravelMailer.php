@@ -2,6 +2,7 @@
 
 namespace Omnibridge\Laravel\Mail;
 
+use Illuminate\Container\Container;
 use Illuminate\Contracts\Mail\Factory;
 use Symfony\Component\Mailer\Envelope;
 use Symfony\Component\Mailer\MailerInterface;
@@ -31,6 +32,7 @@ final class LaravelMailer implements MailerInterface
         if (!$transport instanceof TransportInterface) {
             throw new \LogicException(\sprintf('The mailer "%s" gives no Symfony transport.', $name ?? 'default'));
         }
-        $transport->send($message, $envelope);
+        // In a demonstration, a transport that sends nothing (DemoMail).
+        DemoMail::transport(Container::getInstance(), $transport)->send($message, $envelope);
     }
 }

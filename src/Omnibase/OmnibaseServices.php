@@ -369,7 +369,11 @@ final class OmnibaseServices
 
     private static function transport(Application $app): \Symfony\Component\Mailer\Transport\TransportInterface
     {
-        return $app->make('mailer')->getSymfonyTransport();
+        // In a demonstration, a transport that sends nothing (Mail\DemoMail).
+        $mailer = $app->make('mailer');
+        \assert($mailer instanceof \Illuminate\Mail\Mailer);
+
+        return \Omnibridge\Laravel\Mail\DemoMail::transport($app, $mailer->getSymfonyTransport());
     }
 
     private static function from(Application $app): ?string

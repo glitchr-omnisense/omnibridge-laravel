@@ -4,6 +4,7 @@ namespace Base\Auth;
 
 use Illuminate\Routing\Router;
 use Base\Auth\Controllers\Ceremony;
+use Base\Auth\Controllers\DemoLogin;
 use Base\Auth\Controllers\SignIn;
 
 /**
@@ -54,6 +55,19 @@ final class Routes
             $logout = $settings->logout;
             $router->get(Settings::string($logout['page_path']), [SignIn::class, 'logoutPage'])->name(Settings::string($logout['page_route']));
             $router->match(['GET', 'POST'], Settings::string($logout['path']), [SignIn::class, 'logout'])->name(Settings::string($logout['route']));
+        });
+    }
+
+    /**
+     * A demonstration's one-click sign-in (Controllers\DemoLogin; omnibridge/symfony's DemoController): a POST at
+     * /login/demo named security_loginDemo, as @Base/demo/_accounts.html.twig posts to it. Declared in the `demo`
+     * environment only (AuthServiceProvider); its token is omnibase's DemoSignIn's to check, not Laravel's CSRF
+     * middleware's.
+     */
+    public static function demo(Router $router): void
+    {
+        $router->middleware('web')->withoutMiddleware(self::CSRF_MIDDLEWARE)->group(static function (Router $router): void {
+            $router->post(DemoLogin::PATH, DemoLogin::class)->name(DemoLogin::ROUTE);
         });
     }
 }

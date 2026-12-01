@@ -66,8 +66,9 @@ use Twig\RuntimeLoader\FactoryRuntimeLoader;
  * - SecurityPolicyTwigExtension (security_policy): the bound SecurityPolicy
  *   (omnibridge.auth with omnibase's stores);
  * - DeployVersionExtension (deploy_version()): omnibridge.deploy.project_dir;
- * - DemoTwigExtension (demo_mode(), demo_accounts()): the application's
- *   environment, never omnibase's `demo` here;
+ * - DemoTwigExtension (demo_mode(), demo_accounts(), demo_identifier_passwords()):
+ *   the application's environment; in `demo`, the core's own from its list
+ *   of services (the declared accounts, base.demo.identifier_passwords);
  * - omnibase/consent's ConsentExtension (consent_options(), consent_settings()),
  *   where it is installed and omnibridge.consent.config names the site's
  *   configuration (a YAML file with a consent: key, or the array);
@@ -173,7 +174,7 @@ final class OmnibaseExtensions
         }
         $project = $this->config('omnibridge.deploy.project_dir');
         $extensions[] = new DeployVersionExtension(\is_string($project) && '' !== $project ? $project : $app->basePath());
-        $extensions[] = new DemoTwigExtension(new DemoMode(self::environment($app)));
+        $extensions[] = $this->demo();
         if (null !== ($consent = $this->consent($translations))) {
             $extensions[] = $consent;
         }
@@ -185,6 +186,24 @@ final class OmnibaseExtensions
     public function admin(): ?object
     {
         return self::available() ? new AdminLinks($this->app->make(Routes::class), $this->app->make(Urls::class)) : null;
+    }
+
+    /**
+     * The demonstration's functions: in the `demo` environment, the extension omnibase's list of services declares
+     * (its accounts' registry and factory, base.demo.identifier_passwords), where it is bound and built here; the
+     * mode alone otherwise - never active, no account - and nothing of the demonstration built outside it.
+     */
+    private function demo(): DemoTwigExtension
+    {
+        $app = $this->app;
+        if (\Base\BaseServiceProvider::demo($app) && $app->bound(DemoTwigExtension::class)) {
+            try {
+                return $app->make(DemoTwigExtension::class);
+            } catch (\Illuminate\Contracts\Container\BindingResolutionException) {
+            }
+        }
+
+        return new DemoTwigExtension(new DemoMode(self::environment($app)));
     }
 
     private const POLICY = 'Base\Service\SecurityPolicy';

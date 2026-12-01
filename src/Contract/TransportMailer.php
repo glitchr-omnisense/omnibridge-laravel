@@ -3,6 +3,7 @@
 namespace Omnibridge\Laravel\Contract;
 
 use Illuminate\Contracts\Container\Container;
+use Omnibridge\Laravel\Mail\DemoMail;
 use Symfony\Component\Mailer\Envelope;
 use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Mime\RawMessage;
@@ -20,6 +21,9 @@ final class TransportMailer implements MailerInterface
 
     public function send(RawMessage $message, ?Envelope $envelope = null): void
     {
-        $this->app->make('mailer')->getSymfonyTransport()->send($message, $envelope);
+        // In a demonstration, a transport that sends nothing (Mail\DemoMail).
+        $mailer = $this->app->make('mailer');
+        \assert($mailer instanceof \Illuminate\Mail\Mailer);
+        DemoMail::transport($this->app, $mailer->getSymfonyTransport())->send($message, $envelope);
     }
 }
