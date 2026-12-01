@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- `Container\Definitions::defaults()`: the core's fallbacks that name no candidate (omnisense/omnibase's
+  `NullUnitOfWork` and `NullFinders`, where no persistence is installed) bound before `bind()`, so that the declared
+  services taking a unit of work or a repository are bound too; until now `discover()` bound them after the list, and
+  those services were left out. A persistence's own binding is kept.
+
 For omnisense/omnibase 7.3 (`Base\Demo\DemoSafeguards`, `DemoSecrets`): omnibase's demonstration hosted here, as
 omnibridge/symfony hosts it - every rule the core's, only hooked, and nothing of it outside the `demo` environment:
 
