@@ -18,7 +18,7 @@ use Omnibridge\Laravel\Mail\DemoMail;
 use Twig\Environment;
 
 /**
- * The `demo` environment without omnibridge/demo (omnibase 8.0): the package is the switch, as a debug bundle is - the
+ * The `demo` environment without omnibridge/demo (omnibase 7.4): the package is the switch, as a debug bundle is - the
  * application boots and answers as in any other environment, with nothing of a demonstration: no one-click route, no
  * middleware nor header, its e-mails sent, no demo:reset, no Twig function, no @Base/demo template.
  */

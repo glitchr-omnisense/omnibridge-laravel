@@ -1,8 +1,8 @@
 # Changelog
 
-## Unreleased
+## 2.2.0
 
-For omnisense/omnibase 8.0 too (`^7.0|^8.0`), which moved the demonstration out of the core into
+For omnisense/omnibase 7.4, which moved the demonstration out of the core into
 **omnibridge/demo** (`Base\Demo\*` under the same names): everything of the demonstration below is hooked only where
 that package (or a 7.x core) has it - `demo:reset` registered with `Base\Console\Task\DemoReset`, the Twig functions
 with `DemoTwigExtension`, the package's `templates/` under `@Base` and its `translations/` among the catalogues.

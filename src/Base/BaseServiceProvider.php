@@ -342,7 +342,7 @@ final class BaseServiceProvider extends ServiceProvider
                 Container\Definitions::discover($this->app, $definitions, \Base\Discovery::registries(), self::ENVIRONMENTS[$this->app->environment()] ?? $this->app->environment());
             }
         }
-        // omnibase's demonstration (the `demo` environment, Base\Demo\: omnibridge/demo's since omnibase 8.0): its
+        // omnibase's demonstration (the `demo` environment, Base\Demo\: omnibridge/demo's since omnibase 7.4): its
         // safeguards, bound from the list above, hooked where Laravel answers a page (Http\DemoPages: no page indexed, the
         // back office to its own accounts alone) and sends an e-mail (Mail\DemoMail: none leaves it), as
         // omnibridge/symfony's subscribers hook Symfony's; the rules are the package's. Nothing of it in any other
@@ -417,7 +417,7 @@ final class BaseServiceProvider extends ServiceProvider
                 Console\CacheClearCommand::class, Console\CacheClearSessionsCommand::class,
                 Console\UploaderEntitiesCommand::class, Console\UploaderImagesCommand::class, Console\UploaderImagesCropCommand::class,
             ]);
-            // demo:reset: omnibridge/demo's task (omnibase 8.0), where it is installed.
+            // demo:reset: omnibridge/demo's task (omnibase 7.4), where it is installed.
             if (class_exists(\Base\Console\Task\DemoReset::class)) {
                 $this->commands([Console\DemoResetCommand::class]);
             }
@@ -696,7 +696,7 @@ final class BaseServiceProvider extends ServiceProvider
         return class_exists(\Base\Demo\DemoMode::class) && (new \Base\Demo\DemoMode(self::ENVIRONMENTS[$environment] ?? $environment))->isActive();
     }
 
-    /** omnibridge/demo's folder (omnibase 8.0: the demonstration out of the core), where it is installed. */
+    /** omnibridge/demo's folder (omnibase 7.4: the demonstration out of the core), where it is installed. */
     private static function demoPackage(): ?string
     {
         return class_exists(\Base\Demo\DemoMode::class) ? \dirname((string) (new \ReflectionClass(\Base\Demo\DemoMode::class))->getFileName(), 3) : null;

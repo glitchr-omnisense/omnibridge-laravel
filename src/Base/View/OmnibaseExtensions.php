@@ -174,7 +174,7 @@ final class OmnibaseExtensions
         }
         $project = $this->config('omnibridge.deploy.project_dir');
         $extensions[] = new DeployVersionExtension(\is_string($project) && '' !== $project ? $project : $app->basePath());
-        // omnibridge/demo's functions (omnibase 8.0), where it is installed: none of a demonstration without it.
+        // omnibridge/demo's functions (omnibase 7.4), where it is installed: none of a demonstration without it.
         if (class_exists(DemoTwigExtension::class)) {
             $extensions[] = $this->demo();
         }

@@ -59,7 +59,7 @@ final class OmnibaseTwigTest extends TestCase
         $page = $twig->createTemplate('{{ "fa-solid fa-pencil-alt"|iconify|first|raw }}|{{ deploy_version() is not empty ? "version" : "" }}|{{ "/here"|urlify("here") }}');
         $this->assertSame("<i  class='fa-fw fa-solid fa-pencil-alt'></i>|version|<a href='/here' >here</a>", $page->render());
 
-        // omnibridge/demo's functions where it is installed (omnibase 8.0), none without it.
+        // omnibridge/demo's functions where it is installed (omnibase 7.4), none without it.
         $this->assertSame(class_exists(DemoTwigExtension::class), $twig->hasExtension(DemoTwigExtension::class));
         if (class_exists(DemoTwigExtension::class)) {
             $this->assertSame('no demo|0', $twig->createTemplate('{{ demo_mode() ? "demo" : "no demo" }}|{{ demo_accounts()|length }}')->render());
