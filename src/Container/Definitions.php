@@ -79,9 +79,13 @@ final class Definitions
      */
     public static function defaults(Container $container, array $discovery): void
     {
-        foreach ($discovery['fallbacks'] ?? [] as $id => $fallback) {
+        $fallbacks = $discovery['fallbacks'] ?? [];
+        foreach (\is_array($fallbacks) ? $fallbacks : [] as $id => $fallback) {
+            if (!\is_string($id) || !\is_array($fallback) || !\is_string($default = $fallback['default'] ?? null)) {
+                continue;
+            }
             if ([] === ($fallback['candidates'] ?? []) && !$container->bound($id)) {
-                $container->singleton($id, $fallback['default']);
+                $container->singleton($id, $default);
             }
         }
     }
