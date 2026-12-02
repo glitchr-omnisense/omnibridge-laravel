@@ -326,8 +326,8 @@ final class BaseServiceProvider extends ServiceProvider
             if (class_exists(\Base\Service\Icons::class)) {
                 View\OmnibaseExtensions::bindIcons($this->app, $this->app['config']->get('omnibridge.icons.metadata'));
             }
-            // The defaults no persistence binds (the core's NullUnitOfWork and NullFinders where none is installed) first,
-            // so that the list's services taking them are bound as well.
+            // The defaults no persistence binds (the core's Base\Database\Nullable\UnitOfWork and Finders where none is
+            // installed) first, so that the list's services taking them are bound as well.
             if (class_exists(\Base\Discovery::class)) {
                 Container\Definitions::defaults($this->app, \Base\Discovery::registries());
             }

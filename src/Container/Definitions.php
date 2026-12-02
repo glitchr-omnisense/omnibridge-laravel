@@ -70,9 +70,10 @@ final class Definitions
 
     /**
      * The fallbacks of the core's discovery that name no candidate - a default where nothing binds the service:
-     * omnisense/omnibase's NullUnitOfWork and NullFinders with no persistence installed - bound before bind(), so that
-     * the declared services taking them are built (bind() leaves out a service whose constructor nothing answers). A
-     * fallback with candidates waits for discover(): its candidates are the list's own services, bound by bind().
+     * omnisense/omnibase's Base\Database\Nullable\UnitOfWork and Nullable\Repository\Finders with no persistence
+     * installed - bound before bind(), so that the declared services taking them are built (bind() leaves out a service
+     * whose constructor nothing answers). A fallback with candidates waits for discover(): its candidates are the list's
+     * own services, bound by bind().
      *
      * @param array<string, mixed> $discovery
      */
