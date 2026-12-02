@@ -30,6 +30,11 @@ omnibridge/symfony hosts it - every rule the core's, only hooked, and nothing of
 - The `kernel.environment` parameter of omnibase's list of services is the application's environment without
   `omnibridge.omnibase` too (`Base\Demo\DemoMode` was not built there).
 
+## [2.1.1] - 2026-11-30
+
+### Fixed
+- The request's fields are handed to the sign-in's CSRF check and the remote search with string keys.
+
 ## 2.1.0
 
 Additive, for omnisense/omnibase 7.2 (Doctrine dispensable for a package's entities):
