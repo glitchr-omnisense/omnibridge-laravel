@@ -69,6 +69,24 @@ final class Definitions
     }
 
     /**
+     * The fallbacks of the core's discovery that name no candidate - a default where nothing binds the service:
+     * omnisense/omnibase's Base\Database\Nullable\UnitOfWork and Nullable\Repository\Finders with no persistence
+     * installed - bound before bind(), so that the declared services taking them are built (bind() leaves out a service
+     * whose constructor nothing answers). A fallback with candidates waits for discover(): its candidates are the list's
+     * own services, bound by bind().
+     *
+     * @param array<string, mixed> $discovery
+     */
+    public static function defaults(Container $container, array $discovery): void
+    {
+        foreach ($discovery['fallbacks'] ?? [] as $id => $fallback) {
+            if ([] === ($fallback['candidates'] ?? []) && !$container->bound($id)) {
+                $container->singleton($id, $fallback['default']);
+            }
+        }
+    }
+
+    /**
      * What is discovered among the declared services, as the core declares it (Base\Discovery's registries, plan
      * "omnibase agnostic", step F5e slice 4c; omnisense/omnibridge's Container\Discovery format), applied to what this
      * container binds - after bind(): the tags autoconfiguration gives an autoconfigured service that is bound, each

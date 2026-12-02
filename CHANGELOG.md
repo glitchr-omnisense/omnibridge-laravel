@@ -8,6 +8,11 @@ that package (or a 7.x core) has it - `demo:reset` registered with `Base\Console
 with `DemoTwigExtension`, the package's `templates/` under `@Base` and its `translations/` among the catalogues.
 Suggests omnibridge/demo.
 
+- `Container\Definitions::defaults()`: the core's fallbacks that name no candidate (omnisense/omnibase's
+  `Base\Database\Nullable\UnitOfWork` and `Nullable\Repository\Finders`, where no persistence is installed) bound
+  before `bind()`, so that the declared services taking a unit of work or a repository are bound too; until now
+  `discover()` bound them after the list, and those services were left out. A persistence's own binding is kept.
+
 For omnisense/omnibase 7.3 (`Base\Demo\DemoSafeguards`, `DemoSecrets`): omnibase's demonstration hosted here, as
 omnibridge/symfony hosts it - every rule the core's, only hooked, and nothing of it outside the `demo` environment:
 
