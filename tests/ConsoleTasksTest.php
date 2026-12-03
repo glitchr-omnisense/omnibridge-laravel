@@ -6,12 +6,16 @@ use Base\Console\Task\IconEnums;
 use Base\Console\Task\IconEnumsInput;
 use Base\Console\Task\TranslationEntities;
 use Base\Console\Task\TranslationEntitiesInput;
+use Base\Demo\DemoGuard;
+use Base\Demo\DemoMode;
+use Base\Exception\DemoRefusedException;
 use Base\Service\LocalizerInterface;
 use Base\Service\TranslatorInterface;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\Artisan;
 use Omnibridge\Contract\Locales;
 use Omnibridge\Laravel\Console\ArtisanCommands;
+use Omnibridge\Laravel\Console\DemoResetCommand;
 use Symfony\Component\Console\Output\BufferedOutput;
 
 /**
@@ -84,6 +88,59 @@ final class ConsoleTasksTest extends TestCase
         }
         $this->assertSame(1, Artisan::call('demo:reset', ['--no-ansi' => true]));
         $this->assertStringContainsString('demo:reset runs in the "demo" environment only', Artisan::output());
+    }
+
+    /** The connections demo:reset hands the guard: Laravel's default one, as DBAL names its parameters. */
+    public function testDemoResetReadsLaravelsConnections(): void
+    {
+        if (!class_exists('Base\\Console\\Task\\DemoReset')) {
+            self::markTestSkipped('omnibridge/demo is not installed.');
+        }
+        $app = app();
+        $config = $app->make(\Illuminate\Contracts\Config\Repository::class);
+        $config->set('database.default', 'site');
+        $config->set('database.connections.site', ['driver' => 'mysql', 'host' => 'database', 'port' => '3306', 'database' => 'site', 'username' => 'site', 'password' => 'example']);
+        $config->set('database.connections.unused', ['driver' => 'mysql', 'host' => 'elsewhere', 'database' => 'other']);
+        $connections = DemoResetCommand::connections($app);
+        $this->assertSame('database:3306/site', DemoGuard::target($connections['site']));
+        $this->assertArrayNotHasKey('unused', $connections, 'a connection nothing opened is not the reset\'s');
+
+        $config->set('database.connections.site', ['driver' => 'mysql', 'url' => 'mysql://site:example@database:3307/site_demo']);
+        $this->assertSame('database:3307/site_demo', DemoGuard::target(DemoResetCommand::connections($app)['site']));
+
+        $config->set('database.connections.site', ['driver' => 'mysql', 'database' => 'site_demo', 'port' => '3306', 'write' => ['host' => ['primary']], 'read' => ['host' => ['replica-1', 'replica-2'], 'database' => 'site']]);
+        $site = DemoResetCommand::connections($app)['site'];
+        $targets = [DemoGuard::target($site)];
+        /** @var list<array<string, mixed>> $replicas */
+        $replicas = $site['replica'];
+        foreach ($replicas as $replica) {
+            $targets[] = DemoGuard::target($replica);
+        }
+        $this->assertContains('primary:3306/site_demo', $targets);
+        $this->assertContains('replica-2:3306/site', $targets, 'a replica on another database is seen');
+
+        $config->set('database.connections.site', ['driver' => 'sqlite', 'database' => '/srv/app/database/database.sqlite']);
+        $this->assertSame(DemoGuard::target('sqlite:////srv/app/database/database.sqlite'), DemoGuard::target(DemoResetCommand::connections($app)['site']));
+        $config->set('database.connections.site', ['driver' => 'sqlite', 'database' => ':memory:']);
+        $this->assertNull(DemoGuard::target(DemoResetCommand::connections($app)['site']));
+
+        if (!DemoResetCommand::guardReadsConnections()) {
+            return; // a guard before omnibridge/demo 1.3: demo:reset refuses to run with it
+        }
+
+        // The guard with them: production's database, and a database not named after the demonstration, are refused.
+        // @phpstan-ignore argument.type (omnibridge/demo 1.3's signature)
+        $guard = static fn (array $connection): DemoGuard => new DemoGuard(new DemoMode('demo'), false, 'mysql://database:3306/site', ['site' => $connection]);
+        $guard(['driver' => 'mysql', 'host' => 'database', 'port' => '3306', 'dbname' => 'site_demo'])->check();
+        foreach (['database', '10.0.0.5'] as $host) {
+            try {
+                $config->set('database.connections.site', ['driver' => 'mysql', 'host' => $host, 'port' => '3306', 'database' => 'site']);
+                $guard(DemoResetCommand::connections($app)['site'])->check();
+                $this->fail('Refused on '.$host);
+            } catch (DemoRefusedException) {
+                $this->addToAssertionCount(1);
+            }
+        }
     }
 
     public function testArtisanAnswersTheCommandsATaskAsks(): void

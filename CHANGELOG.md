@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.3.0
+
+- `demo:reset` hands `Base\Demo\DemoGuard` Laravel's own connections - the default one and every connection opened,
+  their `url`, read/write hosts and SQLite file read as Laravel reads them (`DemoResetCommand::connections()`): the
+  guard compared nothing on Laravel until now, where no Doctrine registry is handed. The reset is refused on
+  production's database (`omnibridge.demo.production_database`) and on any database whose name does not carry
+  `demo`, as on Symfony. It needs omnibridge/demo ^1.3: with an older guard (or the one of a 7.0-7.3 core), which
+  cannot read them, `demo:reset` does not run in the `demo` environment.
+
 ## 2.2.0
 
 For omnisense/omnibase 7.4, which moved the demonstration out of the core into

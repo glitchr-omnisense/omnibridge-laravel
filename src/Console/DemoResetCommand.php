@@ -8,7 +8,11 @@ use Base\Demo\DemoAccountFactory;
 use Base\Demo\DemoAccountRegistry;
 use Base\Demo\DemoGuard;
 use Base\Demo\DemoMode;
+use Illuminate\Contracts\Config\Repository as Config;
 use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Database\DatabaseManager;
+use Illuminate\Support\ConfigurationUrlParser;
 use Omnibridge\Persistence\UnitOfWork;
 use Symfony\Component\Lock\LockFactory;
 use Symfony\Component\Lock\Store\FlockStore;
@@ -16,7 +20,8 @@ use Symfony\Component\Lock\Store\FlockStore;
 /**
  * demo:reset on artisan: omnibase's DemoReset task - refused outside the `demo` environment, in debug, on the
  * production database (config omnibridge.demo.production_database) - run with artisan's commands (ArtisanCommands),
- * the same Report as Symfony's command. Its lock is symfony/lock's, in storage/framework, where it is installed.
+ * the same Report as Symfony's command. The guard is handed Laravel's own connections (connections()): the default
+ * one and those opened, each to be the demonstration's own - never production's, and named after `demo`. Its lock is symfony/lock's, in storage/framework, where it is installed.
  */
 final class DemoResetCommand extends TaskCommand
 {
@@ -28,9 +33,16 @@ final class DemoResetCommand extends TaskCommand
     {
         $app = $this->laravel;
         $mode = new DemoMode($app->environment());
+        // A guard that takes no connections but Doctrine's registry's (omnibridge/demo before 1.3, a 7.0-7.3 core) would
+        // compare nothing here: the reset, which empties the database it is given, does not run with it.
+        if ($mode->isActive() && !self::guardReadsConnections()) {
+            $this->error('demo:reset needs omnibridge/demo ^1.3 on Laravel: an older guard cannot tell which database it would empty.');
+
+            return self::FAILURE;
+        }
         $task = new DemoReset(
             $mode,
-            new DemoGuard($mode, (bool) config('app.debug'), config('omnibridge.demo.production_database')),
+            new DemoGuard($mode, (bool) config('app.debug'), config('omnibridge.demo.production_database'), ...(self::guardReadsConnections() ? [self::connections($app)] : [])), // @phpstan-ignore argument.type (omnibridge/demo 1.3's signature; an older guard takes the registry alone)
             $app->bound(DemoAccountFactory::class) ? $app->make(DemoAccountFactory::class) : null,
             $app->bound(UnitOfWork::class) ? $app->make(UnitOfWork::class) : null,
             class_exists(LockFactory::class) ? new LockFactory(new FlockStore($app->storagePath('framework'))) : null,
@@ -44,5 +56,64 @@ final class DemoResetCommand extends TaskCommand
             (bool) config('omnibridge.demo.reset.orphans', true),
             (array) config('omnibridge.demo.reset.groups', []),
         ), new ArtisanCommands($app->make(Kernel::class), $this->output), $this->sink())->status();
+    }
+
+    /** Whether DemoGuard takes a host's own connections (omnibridge/demo 1.3), not Doctrine's registry alone. */
+    public static function guardReadsConnections(): bool
+    {
+        $parameter = (new \ReflectionMethod(DemoGuard::class, '__construct'))->getParameters()[3] ?? null;
+
+        // "iterable" reads back as Traversable|array.
+        return null !== $parameter && 1 === preg_match('/\\b(array|iterable)\\b/', (string) $parameter->getType());
+    }
+
+    /**
+     * The connections the reset may write to - Laravel's default one and every connection already opened -, their
+     * parameters as DemoGuard reads them (DBAL's names): driver, host, port, dbname, path for SQLite, and the other
+     * servers of a read/write connection as replicas. A `url` is read as Laravel reads it.
+     *
+     * @internal
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    public static function connections(Application $app): array
+    {
+        $config = $app->make(Config::class);
+        $default = $config->get('database.default');
+        $names = \is_string($default) ? [$default] : [];
+        if ($app->resolved('db')) {
+            $names = [...$names, ...array_map(strval(...), array_keys($app->make(DatabaseManager::class)->getConnections()))];
+        }
+
+        $text = static fn (mixed $value): ?string => \is_scalar($value) && '' !== (string) $value ? (string) $value : null;
+        $connections = [];
+        foreach (array_unique($names) as $name) {
+            $connection = $config->get('database.connections.'.$name);
+            if (!\is_array($connection)) {
+                continue;
+            }
+            /** @var array<string, mixed> $settings */
+            $settings = $connection;
+            $connection = (new ConfigurationUrlParser())->parseConfiguration($settings);
+            $driver = $text($connection['driver'] ?? null) ?? '';
+            if ('sqlite' === $driver) {
+                $path = $text($connection['database'] ?? null) ?? '';
+                $connections[$name] = ['driver' => 'pdo_sqlite'] + (':memory:' === $path || '' === $path || str_contains($path, 'mode=memory') ? ['memory' => true] : ['path' => $path]);
+                continue;
+            }
+
+            // One server, or several: a host may be a list, and `read` and `write` each name theirs.
+            $servers = [];
+            foreach ([$connection, [...$connection, ...(array) ($connection['write'] ?? [])], [...$connection, ...(array) ($connection['read'] ?? [])]] as $server) {
+                foreach ((array) ($server['host'] ?? 'localhost') as $host) {
+                    $params = ['driver' => $driver, 'host' => $text($host), 'port' => $text($server['port'] ?? null), 'dbname' => $text($server['database'] ?? null)];
+                    $servers[implode('/', array_map(strval(...), $params))] = $params;
+                }
+            }
+            $servers = array_values($servers);
+            $connections[$name] = $servers[0] + ['replica' => \array_slice($servers, 1)];
+        }
+
+        return $connections;
     }
 }
