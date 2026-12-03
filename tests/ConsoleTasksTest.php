@@ -129,13 +129,11 @@ final class ConsoleTasksTest extends TestCase
         }
 
         // The guard with them: production's database, and a database not named after the demonstration, are refused.
-        /** @param array<string, mixed> $connection */
-        $guard = static fn (array $connection): DemoGuard => new DemoGuard(new DemoMode('demo'), false, 'mysql://database:3306/site', ['site' => $connection]);
-        $guard(['driver' => 'mysql', 'host' => 'database', 'port' => '3306', 'dbname' => 'site_demo'])->check();
+        self::guard(['driver' => 'mysql', 'host' => 'database', 'port' => '3306', 'dbname' => 'site_demo'])->check();
         foreach (['database', '10.0.0.5'] as $host) {
             try {
                 $config->set('database.connections.site', ['driver' => 'mysql', 'host' => $host, 'port' => '3306', 'database' => 'site']);
-                $guard(DemoResetCommand::connections($app)['site'])->check();
+                self::guard(DemoResetCommand::connections($app)['site'])->check();
                 $this->fail('Refused on '.$host);
             } catch (DemoRefusedException) {
                 $this->addToAssertionCount(1);
@@ -149,6 +147,12 @@ final class ConsoleTasksTest extends TestCase
 
         $this->assertNull($commands->run('doctrine:no-such-command'));
         $this->assertSame(0, $commands->run('cache:pool:clear', ['--all' => true]), 'Symfony\'s pools are Laravel\'s cache');
+    }
+
+    /** @param array<string, mixed> $connection */
+    private static function guard(array $connection): DemoGuard
+    {
+        return new DemoGuard(new DemoMode('demo'), false, 'mysql://database:3306/site', ['site' => $connection]);
     }
 
     private static function lines(string $text): string
