@@ -129,6 +129,7 @@ final class ConsoleTasksTest extends TestCase
         }
 
         // The guard with them: production's database, and a database not named after the demonstration, are refused.
+        /** @param array<string, mixed> $connection */
         $guard = static fn (array $connection): DemoGuard => new DemoGuard(new DemoMode('demo'), false, 'mysql://database:3306/site', ['site' => $connection]);
         $guard(['driver' => 'mysql', 'host' => 'database', 'port' => '3306', 'dbname' => 'site_demo'])->check();
         foreach (['database', '10.0.0.5'] as $host) {
