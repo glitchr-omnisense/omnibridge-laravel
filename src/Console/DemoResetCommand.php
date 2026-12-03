@@ -42,7 +42,7 @@ final class DemoResetCommand extends TaskCommand
         }
         $task = new DemoReset(
             $mode,
-            new DemoGuard($mode, (bool) config('app.debug'), config('omnibridge.demo.production_database'), ...(self::guardReadsConnections() ? [self::connections($app)] : [])), // @phpstan-ignore argument.type (omnibridge/demo 1.3's signature; an older guard takes the registry alone)
+            new DemoGuard($mode, (bool) config('app.debug'), config('omnibridge.demo.production_database'), ...(self::guardReadsConnections() ? [self::connections($app)] : [])),
             $app->bound(DemoAccountFactory::class) ? $app->make(DemoAccountFactory::class) : null,
             $app->bound(UnitOfWork::class) ? $app->make(UnitOfWork::class) : null,
             class_exists(LockFactory::class) ? new LockFactory(new FlockStore($app->storagePath('framework'))) : null,

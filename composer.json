@@ -55,6 +55,7 @@
         "omniauth/google": "1.x-dev",
         "omniauth/otp": "1.x-dev",
         "omniauth/webauthn": "1.x-dev",
+        "omnibridge/demo": "^1.3",
         "omnibridge/doctrine": "^3.0|^4.0",
         "omnibridge/static": "1.x-dev",
         "omnimap/maplibre": "^1.0@dev",
