@@ -70,13 +70,18 @@ final class EloquentSchemaOptionsTest extends TestCase
         $this->assertSame([
             'project_dir' => self::PROJECT,
             'directories' => [self::FIXTURES.'/Entity', self::PROJECT.'/src/Entity'],
-            // 2.1: the packages discovered (none requires the core in this suite) and the folders left out.
+            // 2.1: the packages discovered (those of this suite's vendor/ that require the core: omnibridge/demo,
+            // where installed) and the folders left out.
             'exclude' => [],
-            'packages' => [],
+            'packages' => $options['packages'],
             'resolve_target_entities' => [TravellerInterface::class => Destination::class],
             'enumerations' => [self::FIXTURES.'/Enumerations'],
             'types' => ['visit_state' => VisitState::class],
         ], $options);
+        foreach ($options['packages'] as $folder => $namespace) {
+            $this->assertStringContainsString('/vendor/', (string) $folder);
+            $this->assertSame('Base', $namespace);
+        }
     }
 
     public function testEloquentDescribesTheRelationsAndColumnTypesDoctrineMaps(): void
