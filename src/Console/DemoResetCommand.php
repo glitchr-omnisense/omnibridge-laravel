@@ -8,6 +8,7 @@ use Base\Demo\DemoAccountFactory;
 use Base\Demo\DemoAccountRegistry;
 use Base\Demo\DemoGuard;
 use Base\Demo\DemoMode;
+use Base\Exception\DemoRefusedException;
 use Illuminate\Contracts\Config\Repository as Config;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Contracts\Foundation\Application;
@@ -20,8 +21,10 @@ use Symfony\Component\Lock\Store\FlockStore;
 /**
  * demo:reset on artisan: omnibase's DemoReset task - refused outside the `demo` environment, in debug, on the
  * production database (config omnibridge.demo.production_database) - run with artisan's commands (ArtisanCommands),
- * the same Report as Symfony's command. The guard is handed Laravel's own connections (connections()): the default
- * one and those opened, each to be the demonstration's own - never production's, and named after `demo`. Its lock is symfony/lock's, in storage/framework, where it is installed.
+ * the same Report as Symfony's command. The guard (guard()) is handed Laravel's own connections (connections()): the
+ * default one and those opened, each to be the demonstration's own - never production's, and named after `demo`. The
+ * provider asks the same guard when the application boots. Its lock is symfony/lock's, in storage/framework, where it
+ * is installed.
  */
 final class DemoResetCommand extends TaskCommand
 {
@@ -33,16 +36,16 @@ final class DemoResetCommand extends TaskCommand
     {
         $app = $this->laravel;
         $mode = new DemoMode($app->environment());
-        // A guard that takes no connections but Doctrine's registry's (omnibridge/demo before 1.3, a 7.0-7.3 core) would
-        // compare nothing here: the reset, which empties the database it is given, does not run with it.
-        if ($mode->isActive() && !self::guardReadsConnections()) {
-            $this->error('demo:reset needs omnibridge/demo ^1.3 on Laravel: an older guard cannot tell which database it would empty.');
+        try {
+            $guard = self::guard($app);
+        } catch (DemoRefusedException $refused) {
+            $this->error($refused->getMessage());
 
             return self::FAILURE;
         }
         $task = new DemoReset(
             $mode,
-            new DemoGuard($mode, (bool) config('app.debug'), config('omnibridge.demo.production_database'), ...(self::guardReadsConnections() ? [self::connections($app)] : [])),
+            $guard,
             $app->bound(DemoAccountFactory::class) ? $app->make(DemoAccountFactory::class) : null,
             $app->bound(UnitOfWork::class) ? $app->make(UnitOfWork::class) : null,
             class_exists(LockFactory::class) ? new LockFactory(new FlockStore($app->storagePath('framework'))) : null,
@@ -56,6 +59,29 @@ final class DemoResetCommand extends TaskCommand
             (bool) config('omnibridge.demo.reset.orphans', true),
             (array) config('omnibridge.demo.reset.groups', []),
         ), new ArtisanCommands($app->make(Kernel::class), $this->output), $this->sink())->status();
+    }
+
+    /**
+     * The guard of this application - its environment, its debug switch, production's database as the configuration
+     * names it, and Laravel's connections: what demo:reset runs behind, and what BaseServiceProvider::boot() asks before
+     * the `demo` environment answers a page or a command.
+     *
+     * @internal
+     *
+     * @throws DemoRefusedException in `demo`, with a guard that takes no connections but Doctrine's registry's
+     *                              (omnibridge/demo before 1.3, a 7.0-7.3 core): it would compare nothing here
+     */
+    public static function guard(Application $app): DemoGuard
+    {
+        $environment = $app->environment();
+        $mode = new DemoMode(\is_string($environment) ? $environment : 'production');
+        if ($mode->isActive() && !self::guardReadsConnections()) {
+            throw new DemoRefusedException('The demo environment needs omnibridge/demo ^1.3 on Laravel: an older guard cannot tell which database the application is on.');
+        }
+        $config = $app->make(Config::class);
+        $production = $config->get('omnibridge.demo.production_database');
+
+        return new DemoGuard($mode, (bool) $config->get('app.debug'), \is_string($production) ? $production : null, ...(self::guardReadsConnections() ? [self::connections($app)] : []));
     }
 
     /** Whether DemoGuard takes a host's own connections (omnibridge/demo 1.3), not Doctrine's registry alone. */

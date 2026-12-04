@@ -292,6 +292,12 @@ final class BaseServiceProvider extends ServiceProvider
         Routing\TrailingSlash::register();
 
         Runtime::setContainer($this->app);
+        // The `demo` environment starts on its own database or not at all, for a page as for a command (as omnibase's
+        // BaseBundle::boot() asks under Symfony): Base\Demo\DemoGuard on Laravel's connections refuses debug, production's
+        // database and any database not named after the demonstration - before anything is read or written.
+        if (self::demo($this->app)) {
+            Console\DemoResetCommand::guard($this->app)->check();
+        }
         // The application's and its bundles' form types read as omnibase's neutral forms (FormDefinition::of(), Marco's
         // "forms once"): each type made by the container (its constructor's services), the repositories when a select
         // lists records at once.

@@ -54,6 +54,11 @@ final class DemoTest extends TestCase
         parent::defineEnvironment($app);
         $app['env'] = 'testOutsideTheDemonstrationNothingIsHooked' === $this->name() ? 'testing' : 'demo';
         $config = $app->make(Config::class);
+        // What the demonstration starts on (Base\Demo\DemoGuard, asked when the provider boots): no debug, production's
+        // database named, and a database of its own - here none on disk.
+        $config->set('app.debug', false);
+        $config->set('omnibridge.demo.production_database', 'mysql://database:3306/site');
+        $config->set('database.connections.testing.database', ':memory:');
         $config->set('cache.default', 'array');
         $config->set('session.driver', 'array');
         $config->set('mail.default', 'array');

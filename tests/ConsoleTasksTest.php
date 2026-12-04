@@ -2,6 +2,7 @@
 
 namespace Omnibridge\Laravel\Tests;
 
+use Base\BaseServiceProvider;
 use Base\Console\Task\IconEnums;
 use Base\Console\Task\IconEnumsInput;
 use Base\Console\Task\TranslationEntities;
@@ -139,6 +140,58 @@ final class ConsoleTasksTest extends TestCase
                 $this->addToAssertionCount(1);
             }
         }
+    }
+
+    /**
+     * The `demo` environment does not start - a page or a command - on what the guard refuses: the provider asks it
+     * when it boots, on Laravel's default connection.
+     */
+    public function testTheDemonstrationDoesNotStartOnAnotherDatabase(): void
+    {
+        if (!class_exists('Base\\Console\\Task\\DemoReset') || !DemoResetCommand::guardReadsConnections()) {
+            self::markTestSkipped('omnibridge/demo ^1.3 is not installed.');
+        }
+        $app = app();
+        $provider = $app->getProvider(BaseServiceProvider::class);
+        $this->assertInstanceOf(BaseServiceProvider::class, $provider);
+        $config = $app->make(\Illuminate\Contracts\Config\Repository::class);
+        $config->set('database.default', 'site');
+        $config->set('database.connections.site', ['driver' => 'mysql', 'host' => 'database', 'port' => '3306', 'database' => 'site']);
+        $config->set('omnibridge.demo.production_database', 'mysql://database:3306/site');
+        $config->set('app.debug', false);
+
+        // Any other environment: nothing is asked, whatever the database.
+        DemoResetCommand::guard($app)->check();
+
+        $app['env'] = 'demo';
+        $refusals = [];
+        foreach ([
+            'production\'s database' => ['host' => 'database', 'database' => 'site'],
+            'production under another address' => ['host' => '10.0.0.5', 'database' => 'site'],
+            'debug' => ['host' => 'database', 'database' => 'site_demo', 'debug' => true],
+            'no production database named' => ['host' => 'database', 'database' => 'site_demo', 'production' => null],
+        ] as $case => $settings) {
+            $config->set('database.connections.site', ['driver' => 'mysql', 'host' => $settings['host'], 'port' => '3306', 'database' => $settings['database']]);
+            $config->set('app.debug', $settings['debug'] ?? false);
+            $config->set('omnibridge.demo.production_database', \array_key_exists('production', $settings) ? $settings['production'] : 'mysql://database:3306/site');
+            try {
+                $provider->boot();
+                $this->fail('The demonstration started on: '.$case);
+            } catch (DemoRefusedException $refused) {
+                $refusals[$case] = $refused->getMessage();
+            }
+        }
+        $this->assertCount(4, $refusals);
+        $this->assertStringContainsString('production database', $refusals['production\'s database']);
+        $this->assertStringContainsString('named after it alone', $refusals['production under another address']);
+        $this->assertStringContainsString('debug', $refusals['debug']);
+
+        // Its own database: the guard has nothing to say.
+        $config->set('database.connections.site', ['driver' => 'mysql', 'host' => 'database', 'port' => '3306', 'database' => 'site_demo']);
+        $config->set('app.debug', false);
+        $config->set('omnibridge.demo.production_database', 'mysql://database:3306/site');
+        DemoResetCommand::guard($app)->check();
+        $this->addToAssertionCount(1);
     }
 
     public function testArtisanAnswersTheCommandsATaskAsks(): void

@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.4.0
+
+- The `demo` environment asks `Base\Demo\DemoGuard` when the provider boots, for a page as for a command, as
+  omnibridge/symfony's bundle does: it does not start in debug, without `omnibridge.demo.production_database`, on
+  production's database, nor on a database whose name does not carry `demo` (Laravel's default connection, read as
+  `demo:reset` reads it). Until now only `demo:reset` asked: a migration or a seeder run in `demo` on the wrong
+  database was not stopped. It throws `Base\Exception\DemoRefusedException`. With a guard that cannot read Laravel's
+  connections (omnibridge/demo before 1.3, the one of a 7.0-7.3 core) the `demo` environment does not start either.
+  Nothing is asked in any other environment, nor without the package.
+
 ## 2.3.0
 
 - `demo:reset` hands `Base\Demo\DemoGuard` Laravel's own connections - the default one and every connection opened,

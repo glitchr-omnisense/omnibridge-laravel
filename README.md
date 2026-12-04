@@ -380,6 +380,12 @@ artisan commands of the same names as omnibridge/symfony's: `translation:crud`, 
 `Base\Console\Report` as Symfony's command prints it (`Console\Reports`). The application's `App\` folder is
 `omnibridge.console.source`, else Composer's `App\` folder that has entities, else `app/`.
 
+With omnibridge/demo, the `demo` environment starts on its own database or not at all: when the provider boots - for a
+page as for a command - `Base\Demo\DemoGuard` refuses debug, a missing `omnibridge.demo.production_database` (the DSN
+of production's database), that database, and any database whose name does not carry `demo`
+(`Base\Exception\DemoRefusedException`). It reads Laravel's default connection, and `demo:reset` those opened as well.
+Nothing but the environment's name turns the demonstration on.
+
 And (slice 3b) `base:mapping`, `icon:enums`, `icon:entities`, `autocomplete:entities`, `entity:discriminator`,
 `app:notifier`, `notifier:mail:test` and `user:create` (omnibase's Notifier where `omnibridge.notifier` gives a
 channel policy; `user:create --no-email` without it), `user:notifications`, `thread:publishable`, `trash:purge`.
