@@ -192,6 +192,19 @@ final class ConsoleTasksTest extends TestCase
         $config->set('omnibridge.demo.production_database', 'mysql://database:3306/site');
         DemoResetCommand::guard($app)->check();
         $this->addToAssertionCount(1);
+
+        // The other servers listed (omnibridge.demo.servers, omnibridge/demo 1.5): named after the demonstration too.
+        if (5 <= \count((new \ReflectionMethod(DemoGuard::class, '__construct'))->getParameters())) {
+            $config->set('omnibridge.demo.servers', ['search' => 'site-demo-search']);
+            DemoResetCommand::guard($app)->check();
+            $config->set('omnibridge.demo.servers', ['search' => 'site-search']);
+            try {
+                $provider->boot();
+                $this->fail('The demonstration started on a search server that is not its own.');
+            } catch (DemoRefusedException $refused) {
+                $this->assertStringContainsString('servers', $refused->getMessage());
+            }
+        }
     }
 
     public function testArtisanAnswersTheCommandsATaskAsks(): void

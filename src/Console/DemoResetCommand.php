@@ -83,7 +83,15 @@ final class DemoResetCommand extends TaskCommand
         $config = $app->make(Config::class);
         $production = $config->get('omnibridge.demo.production_database');
 
-        return new DemoGuard($mode, (bool) $config->get('app.debug'), \is_string($production) ? $production : null, ...(self::guardReadsConnections() ? [self::connections($app)] : []));
+        // The other servers the demonstration writes to, by name (omnibridge.demo.servers, omnibridge/demo 1.5): each
+        // address named after it too. A guard that does not read them, where some are listed, compares nothing.
+        $servers = (array) $config->get('omnibridge.demo.servers', []);
+        $readsServers = 5 <= \count((new \ReflectionMethod(DemoGuard::class, '__construct'))->getParameters());
+        if ($mode->isActive() && [] !== $servers && !$readsServers) {
+            throw new DemoRefusedException('omnibridge.demo.servers needs omnibridge/demo ^1.5: an older guard does not read the servers listed.');
+        }
+
+        return new DemoGuard($mode, (bool) $config->get('app.debug'), \is_string($production) ? $production : null, ...(self::guardReadsConnections() ? [self::connections($app), ...($readsServers ? [$servers] : [])] : []));
     }
 
     /** Whether DemoGuard takes a host's own connections (omnibridge/demo 1.3), not Doctrine's registry alone. */

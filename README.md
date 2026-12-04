@@ -384,7 +384,8 @@ With omnibridge/demo, the `demo` environment starts on its own database or not a
 page as for a command - `Base\Demo\DemoGuard` refuses debug, a missing `omnibridge.demo.production_database` (the DSN
 of production's database), that database, and any database whose name does not carry `demo`
 (`Base\Exception\DemoRefusedException`). It reads Laravel's default connection, and `demo:reset` those opened as well.
-Nothing but the environment's name turns the demonstration on.
+The other servers it writes to are listed in `omnibridge.demo.servers` (an address by name: a search server, a storage),
+each to carry `demo` too. Nothing but the environment's name turns the demonstration on.
 
 And (slice 3b) `base:mapping`, `icon:enums`, `icon:entities`, `autocomplete:entities`, `entity:discriminator`,
 `app:notifier`, `notifier:mail:test` and `user:create` (omnibase's Notifier where `omnibridge.notifier` gives a

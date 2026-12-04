@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.6.0
+
+- The guard asked when the provider boots and by `demo:reset` is handed `omnibridge.demo.servers` (omnibridge/demo
+  1.5): the other servers the demonstration writes to, by name - a search server, a storage -, each address to carry
+  `demo`. Where some are listed and the guard is older, the `demo` environment does not start.
+
 ## 2.5.0
 
 - `demo:reset` hands the task the application's own artisan commands of `omnibridge.demo.reset.commands`
