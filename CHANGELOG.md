@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.5.0
+
+- `demo:reset` hands the task the application's own artisan commands of `omnibridge.demo.reset.commands`
+  (omnibridge/demo 1.4): run once the fixtures are back - a search index rebuilt with the rows. Nothing changes
+  without the option.
+
 ## 2.4.0
 
 - The `demo` environment asks `Base\Demo\DemoGuard` when the provider boots, for a page as for a command, as

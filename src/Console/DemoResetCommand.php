@@ -58,6 +58,8 @@ final class DemoResetCommand extends TaskCommand
             (array) config('omnibridge.demo.reset.purge', []),
             (bool) config('omnibridge.demo.reset.orphans', true),
             (array) config('omnibridge.demo.reset.groups', []),
+            // The application's own artisan commands run after the fixtures (omnibridge/demo 1.4), where some are named.
+            ...(($commands = array_values(array_filter((array) config('omnibridge.demo.reset.commands', []), \is_string(...)))) ? [$commands] : []),
         ), new ArtisanCommands($app->make(Kernel::class), $this->output), $this->sink())->status();
     }
 
