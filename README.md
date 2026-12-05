@@ -13,8 +13,8 @@ Foundation's registry, `Base\Contract\Runtime` (omnisense/omnibridge's
 `Omnibridge\Runtime` with omnibase's accessors). The host's contracts are
 [omnisense/omnibridge](https://github.com/glitchr-omnisense/omnibridge)'s
 (`Omnibridge\Contract\*`), bound under their own names (their former names,
-`Base\Contract\Urls`... and omnibridge/twig's, were removed at omnibase 4's final
-pass: no former name is bound). omnibase's framework-free code -
+`Base\Contract\Urls`... and omnibridge/twig's, have been removed: no former name
+is bound). omnibase's framework-free code -
 an entity's link, its noun, a translatable's language, a screen's builder - then
 runs under Laravel as it runs under Symfony:
 
@@ -28,9 +28,22 @@ app(Omnibridge\Contract\Urls::class) === Runtime::urls();   // one object
 ```
 
 omnibase asks for PHP 8.4 and the extensions its own packages need (bcmath, intl,
-gd, exif, ftp, imagick, igbinary). omnibase stays on Doctrine for storage and Twig
-for its templates: this package opens Doctrine on one of Laravel's connections
-(omnibridge/doctrine) and Twig over the site's templates (omnibridge/twig).
+gd, exif, ftp, imagick, igbinary). omnibase stores through Doctrine or Eloquent and
+renders its templates with Twig: this package opens Doctrine on one of Laravel's
+connections (omnibridge/doctrine) or Eloquent on Laravel's own (omnibridge/eloquent),
+and Twig over the site's templates (omnibridge/twig).
+
+## What this host does not serve yet
+
+Under Laravel, a site has the core's contracts, its own pages written as actions with
+`#[Route]` (GET and HEAD), Twig rendering, translations, sign-in, 46 of the 56 form
+kinds, the media routes and the artisan commands. Not yet:
+
+- the prepared structures `omnipack/*`, the back office (`omnipack/admin`) included:
+  they are Symfony bundles, with no Laravel service provider;
+- posting a shared action's form: that stays with the Symfony host;
+- the form kinds code, money, forex, stock, route, emoji, quadrant, cropper,
+  discriminator and custom.
 
 ## What is bound
 
@@ -452,7 +465,7 @@ by Laravel and written, the routes read from lesringostars' actions.
 docker compose run --rm test
 ```
 
-PHPUnit on Orchestra Testbench (Laravel 13), PHP 8.4, omnisense/omnibase 4.x
+PHPUnit on Orchestra Testbench (Laravel 13), PHP 8.4, omnisense/omnibase 7.x
 installed from Packagist: every contract reached through `Runtime` and the
 container as one object, each answer (routes, ICU messages and `exists()`, locales,
 the gate, sign-out, the CSRF token, the clock under `travel()`, events, disks, the
