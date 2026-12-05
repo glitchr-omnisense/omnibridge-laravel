@@ -177,8 +177,8 @@ which its theme menus read: `Base\Twig\Extension\MenuTwigExtension`), `Form\Form
 `RouterUrlGenerator` (Symfony's `UrlGeneratorInterface` over the Urls contract, for
 a library that asks for one).
 
-omnibase's own Twig extensions in every page (`View\OmnibaseExtensions`, with
-omnisense/omnibase 4 from its framework-free extensions): the container's
+omnibase's own Twig extensions in every page (`View\OmnibaseExtensions`, from
+omnisense/omnibase's framework-free extensions): the container's
 `Twig\Environment` gets the classes the core registers under Symfony - the menus,
 `EnumTwigExtension` (`enum()`, `|colorify`, `|trans_enum`), `PictureTwigExtension`
 (`image()`, `|thumbnail`, `|soundify`, `|mimetype`... with `omnibridge.media` on),
